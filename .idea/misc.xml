@@ -5,20 +5,24 @@
     <option name="originalFiles">
       <list>
         <option value="$PROJECT_DIR$/clientbackend/pom.xml" />
-        <option value="$PROJECT_DIR$/lexilogicclient/pom.xml" />
-        <option value="$PROJECT_DIR$/lexilogicserver/pom.xml" />
         <option value="$PROJECT_DIR$/lexilogicclient/newlexilogicclient/pom.xml" />
         <option value="$PROJECT_DIR$/newlexilogicclient/pom.xml" />
+        <option value="$PROJECT_DIR$/lexilogicclient/pom.xml" />
+        <option value="$PROJECT_DIR$/lexilogicserver/pom.xml" />
+        <option value="$PROJECT_DIR$/Client_Java/pom.xml" />
+        <option value="$PROJECT_DIR$/Server_Java/pom.xml" />
+        <option value="$PROJECT_DIR$/lexilogicserver/src/main/java/Server_Java/pom.xml" />
       </list>
     </option>
     <option name="ignoredFiles">
       <set>
         <option value="$PROJECT_DIR$/backend/pom.xml" />
         <option value="$PROJECT_DIR$/clientbackend/pom.xml" />
+        <option value="$PROJECT_DIR$/lexilogicserver/src/main/java/Server_Java/pom.xml" />
       </set>
     </option>
   </component>
-  <component name="ProjectRootManager" version="2" languageLevel="JDK_1_8" project-jdk-name="zulu-1.8 (2)" project-jdk-type="JavaSDK">
+  <component name="ProjectRootManager" version="2" languageLevel="JDK_1_8" default="true" project-jdk-name="zulu-1.8fx" project-jdk-type="JavaSDK">
     <output url="file://$PROJECT_DIR$/out" />
   </component>
 </project>

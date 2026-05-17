@@ -1,14 +1,30 @@
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import javafx.application.Platform;
 import org.amalgam.backend.microservices.objectparser.JsonObjectParser;
 import org.amalgam.client.game.GameController;
 import org.amalgam.client.loading.LoadingController;
+import org.amalgam.client.login.LoginController;
+import org.junit.BeforeClass;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 public class JsonParserTest {
+
+    @BeforeClass
+    public static void initJfxToolkit() throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        try {
+            Platform.startup(latch::countDown);
+        } catch (IllegalStateException e) {
+            latch.countDown(); // already initialized
+        }
+        latch.await(5, TimeUnit.SECONDS);
+    }
     String json_staging_test_1 = "{\"state\":\"staging\",\"room_id\":0,\"current_round\":1," +
             "\"seconds_round_duration\":30," +
             "\"round_done\":false,\"char_matrix\":[[\"u\",\"u\",\"q\",\"o\",\"w\"],[\"o\",\"o\",\"p\",\"a\",\"o\"]," +
@@ -37,7 +53,8 @@ public class JsonParserTest {
 
     @Test
     public void testParseGameJson() {
-//        LoginController.username = "Lou";
+        LoginController.username = "Lou";
+        LoadingController.response = "{\"gameTime\":30,\"status\":\"ok\",\"gameRoomID\":\"0\"}";
         GameController obj = new GameController();
         obj.update(json_gameStarted_test_1);
     }

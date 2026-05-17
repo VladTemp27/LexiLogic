@@ -1,12 +1,12 @@
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.sun.org.apache.xalan.internal.xsltc.runtime.InternalRuntimeError;
 import org.amalgam.Service.GameServiceModule.GameService;
 import org.amalgam.Service.GameServiceModule.GameServiceHelper;
 import org.amalgam.Service.PlayerServiceModule.PlayerService;
 import org.amalgam.Service.PlayerServiceModule.PlayerServiceHelper;
 import org.amalgam.UIControllers.PlayerCallbackHelper;
+import org.amalgam.UpdateDispatcher;
 import org.amalgam.Utils.Exceptions.DuplicateWordException;
 import org.amalgam.Utils.Exceptions.InvalidWordFormatException;
 import org.amalgam.Utils.Exceptions.MatchCreationFailedException;
@@ -20,7 +20,7 @@ import org.omg.PortableServer.POAPackage.WrongPolicy;
 
 import java.util.Scanner;
 
-public class MatchMakeTest implements ControllerInterface{
+public class MatchMakeTest implements ControllerInterface, UpdateDispatcher {
     private PlayerService playerService;
     private GameService gameService;
     private POA rootPOA;
@@ -48,34 +48,19 @@ public class MatchMakeTest implements ControllerInterface{
         program.callback.setController(program);
 
         //Sends matchmake request from server and waits for a response
-        String response = program.gameService.matchMake(PlayerCallbackHelper.narrow(program.rootPOA.servant_to_reference(program.callback)));
+        String response =
+                program.gameService.matchMake(PlayerCallbackHelper.narrow(program.rootPOA.servant_to_reference(program.callback)));
         System.out.println("SERVER RESPONSE:");
         System.out.println(response);
 
+        // Parse room ID from the matchMake response JSON
+        JsonObject matchJson = JsonParser.parseString(response).getAsJsonObject();
+        program.gameRoomID = matchJson.get("gameRoomID").getAsInt();
 
-        //TODO: move this to ui call, for the most part majority of the bugs are fixed here im gonna sleep
-        // ive been awake for 28 hours right now with 1 month of no actual sleep
-//        while(!program.currentState.equals("game_ended")){
-//            if(program.currentState.equals("staging")){
-//                System.out.println("staging");
-//                program.stagingStateHandler();
-//                System.out.println(user+" "+program.gameRoomID);
-//                program.gameService.playerReady(user, program.gameRoomID);
-//                System.out.println("ready sent");
-//                program.currentState = "ready sent";
-//                continue;
-//            }
-//
-//            if(program.currentState.equals("game_started")){
-//                program.gameStartedHandler();
-//                System.out.println("round done");
-//                program.currentState = "";
-//                continue;
-//            }
-//
-//        }
+        // Signal ready to receive callbacks — required to trigger staging
+        program.gameService.readyHandshake(program.user, program.gameRoomID);
 
-        while(!program.currentState.equals("game_ended")){
+        while(!program.currentState.equals("game_done")){
             String word = "";
             word = kInput.nextLine();
             program.gameService.verifyWord(word, program.user, program.gameRoomID);
@@ -84,7 +69,7 @@ public class MatchMakeTest implements ControllerInterface{
 
     public void getAllStubs(){
         try {
-            ORB orb = ORB.init(generateArguments(2121, "corbaserver"), null);
+            ORB orb = ORB.init(generateArguments(2018, "localhost"), null);
             rootPOA = POAHelper.narrow(orb.resolve_initial_references("RootPOA"));
             rootPOA.the_POAManager().activate();
 
@@ -170,5 +155,10 @@ public class MatchMakeTest implements ControllerInterface{
         JsonElement rootElement = JsonParser.parseString(response);
         JsonObject rootObject = rootElement.getAsJsonObject();
         return rootObject.get("gameRoomID").getAsInt();
+    }
+
+    @Override
+    public void update(String jsonString) {
+        System.out.println(jsonString);
     }
 }

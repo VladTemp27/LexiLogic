@@ -23,7 +23,13 @@ public class PlayerGameDetail {
     }
 
     public int getPoints() {
-        return points;
+        int calculatedPoints = 0;
+        for(String word: words){
+            if(!dupedWords.contains(word)){
+                calculatedPoints += word.length();
+            }
+        }
+        return calculatedPoints;
     }
 
     public void setPoints(int points){this.points = points;}

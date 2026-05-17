@@ -7,6 +7,7 @@ import org.amalgam.lexilogicserver.model.DAL.LeaderBoardDAL;
 import org.amalgam.lexilogicserver.model.DAL.LobbyDAL;
 import org.amalgam.lexilogicserver.model.microservices.NTimer;
 import org.amalgam.lexilogicserver.model.microservices.NTimerCallback;
+import org.amalgam.lexilogicserver.model.microservices.wordbox.Exceptions.ReadFailure;
 import org.amalgam.lexilogicserver.model.microservices.wordbox.Generator;
 import org.amalgam.lexilogicserver.model.microservices.wordbox.Reader;
 import org.amalgam.lexilogicserver.model.microservices.wordbox.WordBox;
@@ -30,21 +31,24 @@ public class GameRoom implements NTimerCallback {
     private ConcurrentHashMap<String,PlayerCallback> playerCallbacks = new ConcurrentHashMap<>();
     private LinkedHashMap<String, Integer> totalPointsPerPlayer = new LinkedHashMap<>();
     private final LinkedHashMap<String,PlayerGameDetail> defaultDetails;
+    private LinkedList<String> notifiedOwner = new LinkedList<>();
 
     private ConcurrentHashMap<String, Boolean> readyToReceive = new ConcurrentHashMap<String, Boolean>();
     private ExecutorService executor = Executors.newCachedThreadPool();
 
-    public GameRoom(int roomID, LinkedHashMap<String,PlayerGameDetail> details,
-                    ConcurrentHashMap<String,PlayerCallback> playerCallbacks , int secondsRoundDuration, int capacity) throws FileNotFoundException {
+    private LinkedList<String> dictionary;
+
+    public GameRoom(LinkedList<String> dictionary,int roomID, LinkedHashMap<String,PlayerGameDetail> details,
+                    ConcurrentHashMap<String,PlayerCallback> playerCallbacks , int secondsRoundDuration, int capacity) throws FileNotFoundException, ReadFailure {
         this.roomID = roomID;
         this.defaultDetails = details;
         this.secondsRoundDuration = secondsRoundDuration;
         this.playerCallbacks = playerCallbacks;
         currentRound = 1;
         this.capacity = capacity;
+        this.dictionary = dictionary;
         generateWordBox();
         initializeReadyToReceive(playerCallbacks);
-        //stagePlayers();
     }
 
     private void initializeReadyToReceive(ConcurrentHashMap<String, PlayerCallback> callbacks){
@@ -66,7 +70,6 @@ public class GameRoom implements NTimerCallback {
     }
 
     //This method is invoked to mark the players in the room as ready
-    // TODO: explore if concurrently accessing hashmaps would pose a problem
     public void setPlayerReady(String username){
         PlayerGameDetail detail = details.get(username);
         detail.setReady(true);
@@ -172,23 +175,6 @@ public class GameRoom implements NTimerCallback {
         System.out.println("broadcastGameStarted method completed.");
     }
 
-
-
-//    private void broadcastGameStarted(String data) throws InvalidRequestException {
-//        List<String> keys = new ArrayList<>(playerCallbacks.keySet());
-//        System.out.println("Playercallback size " + keys.size());
-//        for (String key : keys) {
-//            PlayerCallback callback = playerCallbacks.get(key);
-//            try {
-//                System.out.println("BROADCAST GAME STARTED: " + callback.username() + " " + data);
-//                callback.uiCall(data);
-//            } catch (Exception e) {
-//                System.err.println("Failed to broadcast to " + callback.username() + ": " + e.getMessage());
-//                e.printStackTrace();
-//            }
-//        }
-//    }
-
     //Checks if all players are ready
     private boolean isAllPlayersReady(){
         List<String> keys = new ArrayList<>(details.keySet());
@@ -206,8 +192,9 @@ public class GameRoom implements NTimerCallback {
     }
 
     //call this to generate a wordBox, generates a new wordbox for every invocation
-    private void generateWordBox() throws FileNotFoundException {
-        wordBox = new WordBox(new Generator(new Reader("lexilogicserver/src/main/java/org/amalgam/lexilogicserver/model/microservices/wordbox/words.txt"), false, 4, 5));
+    private void generateWordBox() throws FileNotFoundException, ReadFailure {
+        Generator generator = new Generator(this.dictionary, 4, 5) ;
+        wordBox = new WordBox(generator);
     }
 
     //Method to be invoked once words are submitted via the game service request
@@ -225,12 +212,11 @@ public class GameRoom implements NTimerCallback {
                 broadcast(username, GameRoomResponseBuilder.buildInvalidWordResponse());
                 return;
             }
-
             System.out.println("Checking if dupe");
-            System.out.println(checkIfDupe(word));
+            System.out.println("DUPE: " + checkIfDupe(word));
             if (checkIfDupe(word)) {
                 System.out.println("Duped word");
-                broadcast(username, GameRoomResponseBuilder.buildInvalidWordResponse());
+                duplication(word, username);
                 return;
             } // should just throw exception of duped word
 
@@ -249,7 +235,7 @@ public class GameRoom implements NTimerCallback {
 
             System.out.println("Updating points");
             updatePoints(username);
-            broadcast(GameRoomResponseBuilder.buildGameStartedResponse(this));
+            broadcast(GameRoomResponseBuilder.buildPlayerScoreResponse(this));
         }catch(Exception e){
             e.printStackTrace();
         }
@@ -271,7 +257,7 @@ public class GameRoom implements NTimerCallback {
         System.out.println("next round: "+currentRound);
         try {
             generateWordBox();
-        } catch (FileNotFoundException e) {
+        } catch (FileNotFoundException | ReadFailure e) {
             throw new RuntimeException(e);
         }
         //Use broadcast with builder
@@ -331,6 +317,7 @@ public class GameRoom implements NTimerCallback {
 
     //Method overload
     private void broadcast(String username, String jsonString) throws InvalidRequestException{
+        System.out.println("BROADCAST " + jsonString);
         List<String> keys = new ArrayList<>(playerCallbacks.keySet());
         for(String key: keys){
             if(!key.equals(username)){
@@ -349,13 +336,12 @@ public class GameRoom implements NTimerCallback {
 
 
     //Check if word submitted is not unique
-    private boolean checkIfDupe(String submittedWord){
+    private boolean checkIfDupe(String submittedWord) throws InvalidRequestException {
         List<String> keys = new ArrayList<>(details.keySet());
         for(String key : keys){
             PlayerGameDetail gameDetail = details.get(key);
             if(gameDetail.listOfWordsContains(submittedWord)){
                 markWordAsDuped(submittedWord);
-
                 return true;
             }
         }
@@ -525,4 +511,33 @@ public class GameRoom implements NTimerCallback {
     public int getCapacity() {
         return capacity;
     }
+
+    public void duplication (String submittedWord, String duperUser) throws InvalidRequestException {
+
+        List<String> keys = new ArrayList<>(details.keySet());
+
+        for (String key: keys){
+            PlayerGameDetail gameDetail = details.get(key);
+
+            if (gameDetail.listOfWordsContains(submittedWord)&& (!key.equals(duperUser)) && (!notifiedOwner.contains(key + " " + submittedWord))) {
+                broadcast(key, GameRoomResponseBuilder.dupedWordResponseOwner(this, key));
+                String details = key + " " + submittedWord;
+                notifiedOwner.add(details);
+                String owner = notifiedOwner.toString();
+                System.out.println(owner);
+            }
+            else if(gameDetail.listOfWordsContains(submittedWord) && duperUser.equals(gameDetail.getUsername())){
+                broadcast(key, GameRoomResponseBuilder.dupedWordResponseGeneric());
+            } /*else if (notifiedOwner.contains(key + " " + submittedWord)) {
+                broadcast(key, GameRoomResponseBuilder.dupedWordResponseGeneric());
+            } */else if (key.equals(duperUser)){
+                broadcast(key, GameRoomResponseBuilder.dupedWordResponseDuper(this, key));
+            }
+            else{
+                broadcast(key, GameRoomResponseBuilder.buildPlayerScoreResponse(this));
+            }
+        }
+
+    }
+
 }

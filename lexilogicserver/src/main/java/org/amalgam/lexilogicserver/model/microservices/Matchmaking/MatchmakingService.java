@@ -2,6 +2,7 @@ package org.amalgam.lexilogicserver.model.microservices.Matchmaking;
 
 import org.amalgam.lexilogicserver.model.microservices.NTimer;
 import org.amalgam.lexilogicserver.model.microservices.NTimerCallback;
+import org.amalgam.lexilogicserver.model.microservices.gamesettings.SettingsHandler;
 import org.amalgam.lexilogicserver.model.utilities.referenceobjects.PlayerGameDetail;
 
 import java.util.*;
@@ -10,12 +11,15 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MatchmakingService implements NTimerCallback{
     private final ConcurrentLinkedQueue<PlayerGameDetail> queue = new ConcurrentLinkedQueue<>();
-    private final Semaphore queueLock = new Semaphore(1);
-    private final int MATCHMAKING_TIMEOUT = 10000;
+    public final Semaphore queueLock = new Semaphore(1);
+    private final int MATCHMAKING_TIMEOUT = SettingsHandler.getQueueTime()*1000;
     private final AtomicBoolean timerDoneValue = new AtomicBoolean(false);
     private ExecutorService executorService = Executors.newSingleThreadExecutor();
 
     private final AtomicBoolean roomValidity = new AtomicBoolean(false);
+    private final AtomicBoolean timerStarted = new AtomicBoolean(false);
+
+    private final ConcurrentHashMap<String, Boolean> responsesSent = new ConcurrentHashMap<>();
 
     public boolean isQueueEmpty(){
         return queue.isEmpty();
@@ -23,8 +27,10 @@ public class MatchmakingService implements NTimerCallback{
 
     public void addToQueue(PlayerGameDetail playerGameDetail) {
         queue.add(playerGameDetail);
-        if (queue.size() == 1) {
+        responsesSent.put(playerGameDetail.getUsername(), false);
+        if (queue.size() == 1 && !timerStarted.get()) {
             startTimer();
+            timerStarted.set(true);
         }
     }
 
@@ -33,6 +39,7 @@ public class MatchmakingService implements NTimerCallback{
     }
 
     public void startTimer() {
+        int MATCHMAKING_TIMEOUT = SettingsHandler.getQueueTime()*1000;
         timerDoneValue.set(false);
         roomValidity.set(false);
         executorService.submit(new NTimer(MATCHMAKING_TIMEOUT / 1000, this));
@@ -52,9 +59,10 @@ public class MatchmakingService implements NTimerCallback{
             if (queue.size() == 1) {
                 queue.clear();
             }
-        } catch (InterruptedException e) {
+        } catch (Exception e) {
             Thread.currentThread().interrupt();
         } finally {
+            timerStarted.set(false);
             queueLock.release();
         }
     }
@@ -86,8 +94,24 @@ public class MatchmakingService implements NTimerCallback{
     public boolean clearQueue(){
         if(timerDoneValue.get()){
             queue.clear();
+            timerStarted.set(false);
             return queue.isEmpty();
         }
         return false;
+    }
+
+    public void markAsSent(String username){
+        if(responsesSent.get(username)) return;
+        responsesSent.replace(username, true);
+    }
+
+    public boolean responsesDone(){
+        ArrayList<String> keys = new ArrayList<>(responsesSent.keySet());
+        for(String key: keys){
+            if(!responsesSent.get(key)){
+                return false;
+            }
+        }
+        return true;
     }
 }

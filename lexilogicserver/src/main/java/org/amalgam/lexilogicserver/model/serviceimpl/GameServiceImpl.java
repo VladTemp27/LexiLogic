@@ -9,6 +9,8 @@ import org.amalgam.Utils.Exceptions.DuplicateWordException;
 import org.amalgam.lexilogicserver.model.DAL.LeaderBoardDAL;
 import org.amalgam.lexilogicserver.model.microservices.Matchmaking.MatchmakingService;
 import org.amalgam.lexilogicserver.model.DAL.LobbyDAL;
+import org.amalgam.lexilogicserver.model.microservices.gamesettings.SettingsHandler;
+import org.amalgam.lexilogicserver.model.microservices.wordbox.Exceptions.ReadFailure;
 import org.amalgam.lexilogicserver.model.utilities.referenceobjects.LeaderBoard;
 import java.io.FileNotFoundException;
 
@@ -32,6 +34,12 @@ public class GameServiceImpl extends GameServicePOA {
 
    private final AtomicBoolean roomCreationAllowed = new AtomicBoolean(true);
    private final AtomicBoolean roomCreated = new AtomicBoolean(false);
+
+   private LinkedList<String> dictionary = new LinkedList<>();
+
+   public GameServiceImpl(LinkedList<String> dictionary){
+       this.dictionary = dictionary;
+   }
 
 
     /**
@@ -64,12 +72,13 @@ public class GameServiceImpl extends GameServicePOA {
             }while(!roomCreated.get());
             if(matchmakingService.isRoomValid()){   // if room is valid sends response to user
                 try {
+                    int gameTime = SettingsHandler.getGameTime(); // Get gameTime from SettingsHandler
                     // this returns success status as well as gameRoomID
                     // parse gameRoomID in client side to specify where to make the handshake call the readyHandshake
                     // request
                     System.out.println("RETURNGING GAME ROOM: "+roomID.get());
 
-                    return "{\"status\": \"success\", \"message\": \"Matchmaking Successful!\",\"gameRoomID\":"+roomID.get()+"}";
+                    return "{\"status\": \"success\", \"message\": \"Matchmaking Successful!\",\"gameRoomID\":" + roomID.get() + ", \"gameTime\": " + gameTime + "}";
                 }catch(Exception e){
                     e.printStackTrace();
                 }
@@ -164,7 +173,9 @@ public class GameServiceImpl extends GameServicePOA {
         }
 
         try {
-            GameRoom gameRoom = new GameRoom(roomID, playerDetailsMap, playerCallbacksMap, 30, players.size());
+            GameRoom gameRoom = new GameRoom(this.dictionary,roomID, playerDetailsMap, playerCallbacksMap,
+                    SettingsHandler.getGameTime(),
+                    players.size());
             System.out.println("GameRoom Created");
             if (matchmakingService.isTimerDone()) {
                 rooms.add(gameRoom);
@@ -174,6 +185,8 @@ public class GameServiceImpl extends GameServicePOA {
                 //gameRoom.stagePlayers();
             }
         } catch (FileNotFoundException e) {
+            throw new RuntimeException(e);
+        } catch (ReadFailure e) {
             throw new RuntimeException(e);
         }
     }
@@ -215,7 +228,7 @@ public class GameServiceImpl extends GameServicePOA {
 
 
     @Override
-    public void verifyWord(String word, String username, int gameRoomID) throws InvalidWordFormatException, DuplicateWordException {
+    public synchronized void verifyWord(String word, String username, int gameRoomID) throws InvalidWordFormatException, DuplicateWordException {
         int tempIndex = getRoomIndexFromID(gameRoomID);
         System.out.println(username+" submitted word: "+word);
 //        GameRoom temp = rooms.get(tempIndex);
@@ -240,7 +253,7 @@ public class GameServiceImpl extends GameServicePOA {
 
     //TODO test if synchronized makes it buggy
     @Override
-    public String playerReady(String username, int gameRoomID) {
+    public synchronized String playerReady(String username, int gameRoomID) {
         int origIndex = getRoomIndexFromID(gameRoomID);
         GameRoom temp = rooms.get(origIndex);
 
