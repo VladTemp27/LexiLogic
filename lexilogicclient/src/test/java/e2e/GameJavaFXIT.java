@@ -10,6 +10,7 @@ import javafx.stage.Stage;
 import org.amalgam.client.game.GameController;
 import org.amalgam.client.loading.LoadingController;
 import org.amalgam.client.login.LoginController;
+import org.junit.Before;
 import org.junit.Test;
 import org.testfx.framework.junit.ApplicationTest;
 
@@ -88,6 +89,16 @@ public class GameJavaFXIT extends ApplicationTest {
     }
 
     // -------------------------------------------------------------------------
+    // Per-test setup
+    // -------------------------------------------------------------------------
+
+    @Before
+    public void resetStaticState() {
+        LoginController.username = "alice_e2e";
+        LoadingController.response = "{\"gameTime\":8,\"status\":\"ok\",\"gameRoomID\":\"1\"}";
+    }
+
+    // -------------------------------------------------------------------------
     // Helper
     // -------------------------------------------------------------------------
 
@@ -110,7 +121,7 @@ public class GameJavaFXIT extends ApplicationTest {
         // Give Platform.runLater() calls spawned by update() a chance to execute.
         CountDownLatch settle = new CountDownLatch(1);
         Platform.runLater(settle::countDown);
-        settle.await(3, TimeUnit.SECONDS);
+        assertTrue("FX settle pass timed out", settle.await(3, TimeUnit.SECONDS));
     }
 
     // -------------------------------------------------------------------------
