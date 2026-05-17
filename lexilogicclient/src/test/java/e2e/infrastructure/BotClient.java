@@ -40,6 +40,7 @@ public class BotClient extends PlayerCallbackPOA {
                 lastRoomId = obj.get("room_id").getAsInt();
             }
         } catch (InterruptedException e) {
+            System.err.println("BotClient(" + usernameValue + ") interrupted while enqueuing state — state dropped");
             Thread.currentThread().interrupt();
         } catch (Exception e) {
             System.err.println("BotClient(" + usernameValue + ") uiCall parse error: " + e.getMessage());

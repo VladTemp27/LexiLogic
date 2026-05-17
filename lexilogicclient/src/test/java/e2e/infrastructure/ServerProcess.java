@@ -22,4 +22,8 @@ public class ServerProcess {
                 "Server did not bind servants within " + timeoutSeconds + "s");
         }
     }
+
+    public void stop() {
+        // Server runs as a daemon thread; it exits automatically with the JVM.
+    }
 }
