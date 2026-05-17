@@ -188,7 +188,7 @@ public class _PlayerServiceStub extends org.omg.CORBA.portable.ObjectImpl implem
   private void readObject (java.io.ObjectInputStream s) throws java.io.IOException
   {
      String str = s.readUTF ();
-     com.sun.corba.se.impl.orbutil.IORCheckImpl.check(str, "org.amalgam.Service.PlayerServiceModule._PlayerServiceStub");
+     // com.sun.corba.se.impl.orbutil.IORCheckImpl.check(str, "org.amalgam.Service.PlayerServiceModule._PlayerServiceStub"); // removed: sun-internal API removed in Java 9+
      String[] args = null;
      java.util.Properties props = null;
      org.omg.CORBA.ORB orb = org.omg.CORBA.ORB.init (args, props);

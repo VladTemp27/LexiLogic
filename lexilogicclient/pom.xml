@@ -17,6 +17,25 @@
   </properties>
 
   <dependencies>
+    <!-- CORBA API for Java 9+ compatibility (org.omg.CORBA removed from JDK) -->
+    <dependency>
+      <groupId>org.glassfish.corba</groupId>
+      <artifactId>glassfish-corba-omgapi</artifactId>
+      <version>4.2.4</version>
+    </dependency>
+    <!-- JavaFX for client UI (removed from JDK 11+) -->
+    <dependency>
+      <groupId>org.openjfx</groupId>
+      <artifactId>javafx-controls</artifactId>
+      <version>21.0.7-ea+1</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.openjfx</groupId>
+      <artifactId>javafx-fxml</artifactId>
+      <version>21.0.7-ea+1</version>
+      <scope>provided</scope>
+    </dependency>
     <dependency>
           <groupId>junit</groupId>
           <artifactId>junit</artifactId>
@@ -35,6 +54,35 @@
       <version>2.10.1</version>
       <scope>compile</scope>
     </dependency>
+    <!-- Mockito — mocks GameService in GameJavaFXIT -->
+    <dependency>
+        <groupId>org.mockito</groupId>
+        <artifactId>mockito-core</artifactId>
+        <version>4.11.0</version>
+        <scope>test</scope>
+    </dependency>
+
+    <!-- TestFX — drives JavaFX UI in GameJavaFXIT (last version supporting Java 8) -->
+    <dependency>
+        <groupId>org.testfx</groupId>
+        <artifactId>testfx-core</artifactId>
+        <version>4.0.15-alpha</version>
+        <scope>test</scope>
+    </dependency>
+    <dependency>
+        <groupId>org.testfx</groupId>
+        <artifactId>testfx-junit</artifactId>
+        <version>4.0.15-alpha</version>
+        <scope>test</scope>
+    </dependency>
+
+    <!-- Server module — HeadlessServerMain for in-process server startup -->
+    <dependency>
+        <groupId>org.amalgam</groupId>
+        <artifactId>lexilogicserver</artifactId>
+        <version>1.0-SNAPSHOT</version>
+        <scope>test</scope>
+    </dependency>
   </dependencies>
   <build>
     <plugins>
@@ -45,6 +93,26 @@
           <source>8</source>
           <target>8</target>
         </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <version>3.2.5</version>
+        <configuration>
+          <systemPropertyVariables>
+            <GAME_TIME>8</GAME_TIME>
+            <QUEUE_TIME>5</QUEUE_TIME>
+            <words.path>../lexilogicserver/src/main/java/org/amalgam/lexilogicserver/model/microservices/wordbox/words.txt</words.path>
+          </systemPropertyVariables>
+        </configuration>
+        <executions>
+          <execution>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
       </plugin>
     </plugins>
   </build>
