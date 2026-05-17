@@ -42,8 +42,9 @@ public class ORBServer implements Runnable{
             POA rootPOA = POAHelper.narrow(orb.resolve_initial_references("RootPOA"));
             rootPOA.the_POAManager().activate();
 
-            Reader reader = new Reader("lexilogicserver/src/main/java/org/amalgam/lexilogicserver/model/microservices" +
-                    "/wordbox/words.txt");
+            String wordsPath = System.getProperty("words.path",
+                "lexilogicserver/src/main/java/org/amalgam/lexilogicserver/model/microservices/wordbox/words.txt");
+            Reader reader = new Reader(wordsPath);
 
             GameServiceImpl gameServiceServant = new GameServiceImpl(reader.retrieveListOfWords(false));
             GameService gameServiceReference = GameServiceHelper.narrow(rootPOA.servant_to_reference(gameServiceServant));
