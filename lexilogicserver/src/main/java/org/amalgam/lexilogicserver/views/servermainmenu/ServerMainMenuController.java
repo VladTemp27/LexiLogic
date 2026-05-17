@@ -1,6 +1,6 @@
 package org.amalgam.lexilogicserver.views.servermainmenu;
 
-import com.sun.org.apache.xpath.internal.operations.Or;
+// import com.sun.org.apache.xpath.internal.operations.Or; // removed: sun-internal API not visible in Java 9+
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;

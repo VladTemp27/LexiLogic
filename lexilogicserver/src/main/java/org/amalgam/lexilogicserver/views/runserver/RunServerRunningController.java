@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.amalgam.lexilogicserver.ServerController.isDaemonRunning;
 import static org.amalgam.lexilogicserver.ServerController.isServerRunning;
-import static sun.net.www.protocol.http.AuthCacheValue.Type.Server;
+// import static sun.net.www.protocol.http.AuthCacheValue.Type.Server; // removed: sun-internal API not visible in Java 9+
 
 public class RunServerRunningController {
 

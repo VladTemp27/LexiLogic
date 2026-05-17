@@ -22,6 +22,8 @@ public class SettingsHandler {
     }
 
     public static int getQueueTime(){
+        String override = System.getProperty("QUEUE_TIME");
+        if (override != null) return Integer.parseInt(override);
         JsonObject rootObject = getObjectFromFile(filePath);
         JsonArray elementsArray = rootObject.getAsJsonArray("settings");
         for(JsonElement element : elementsArray){
@@ -51,6 +53,8 @@ public class SettingsHandler {
         }
     }
     public static int getGameTime(){
+        String override = System.getProperty("GAME_TIME");
+        if (override != null) return Integer.parseInt(override);
         JsonObject rootObject = getObjectFromFile(filePath);
         JsonArray elementsArray = rootObject.getAsJsonArray("settings");
         for(JsonElement element : elementsArray){
