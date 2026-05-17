@@ -74,4 +74,9 @@ public class BotClient extends PlayerCallbackPOA {
     public void clearQueue() {
         stateQueue.clear();
     }
+
+    /** Non-blocking peek: returns the next state if one arrives within the timeout, or null. */
+    public String pollState(long timeout, TimeUnit unit) throws InterruptedException {
+        return stateQueue.poll(timeout, unit);
+    }
 }
