@@ -12,11 +12,17 @@ public class OrbdProcess {
         pb.redirectErrorStream(true);
         pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
         process = pb.start();
-        // orbd starts fast; 2 seconds is reliable on any modern machine
-        Thread.sleep(2000);
-        if (!process.isAlive()) {
-            throw new IllegalStateException("orbd failed to start on port " + PORT);
+
+        long deadline = System.currentTimeMillis() + 10_000;
+        while (System.currentTimeMillis() < deadline) {
+            try (java.net.Socket ignored = new java.net.Socket("localhost", PORT)) {
+                return; // orbd is listening
+            } catch (java.io.IOException e) {
+                // not ready yet
+            }
+            Thread.sleep(100);
         }
+        throw new IllegalStateException("orbd did not start listening on port " + PORT + " within 10s");
     }
 
     public void stop() {
