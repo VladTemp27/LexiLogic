@@ -53,7 +53,14 @@ public class MatchMakeTest implements ControllerInterface, UpdateDispatcher {
         System.out.println("SERVER RESPONSE:");
         System.out.println(response);
 
-        while(!program.currentState.equals("game_ended")){
+        // Parse room ID from the matchMake response JSON
+        JsonObject matchJson = JsonParser.parseString(response).getAsJsonObject();
+        program.gameRoomID = matchJson.get("gameRoomID").getAsInt();
+
+        // Signal ready to receive callbacks — required to trigger staging
+        program.gameService.readyHandshake(program.user, program.gameRoomID);
+
+        while(!program.currentState.equals("game_done")){
             String word = "";
             word = kInput.nextLine();
             program.gameService.verifyWord(word, program.user, program.gameRoomID);
