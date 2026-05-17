@@ -1,9 +1,16 @@
 import org.amalgam.lexilogicserver.model.microservices.gamesettings.SettingsHandler;
 import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 
 public class SettingsHandlerTest {
+    @Before
+    public void clearPropsBefore() {
+        System.clearProperty("GAME_TIME");
+        System.clearProperty("QUEUE_TIME");
+    }
+
     @After
     public void clearProps() {
         System.clearProperty("GAME_TIME");
