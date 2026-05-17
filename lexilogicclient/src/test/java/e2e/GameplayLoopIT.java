@@ -143,8 +143,9 @@ public class GameplayLoopIT {
         matchThread(bobRef,   bobResp,   matchLatch).start();
         assertTrue(matchLatch.await(30, TimeUnit.SECONDS));
 
-        int roomID = JsonParser.parseString(aliceResp.get()).getAsJsonObject()
-                               .get("gameRoomID").getAsInt();
+        JsonObject matchJson = JsonParser.parseString(aliceResp.get()).getAsJsonObject();
+        assertEquals("Matchmaking failed for alice_dupe", "success", matchJson.get("status").getAsString());
+        int roomID = matchJson.get("gameRoomID").getAsInt();
         gameService.readyHandshake("alice_dupe", roomID);
         gameService.readyHandshake("bob_dupe",   roomID);
         alice.awaitState("staging",      15);
@@ -193,8 +194,9 @@ public class GameplayLoopIT {
         matchThread(bobRef,   bobResp,   matchLatch).start();
         assertTrue(matchLatch.await(30, TimeUnit.SECONDS));
 
-        int roomID = JsonParser.parseString(aliceResp.get()).getAsJsonObject()
-                               .get("gameRoomID").getAsInt();
+        JsonObject matchJson = JsonParser.parseString(aliceResp.get()).getAsJsonObject();
+        assertEquals("Matchmaking failed for alice_inv", "success", matchJson.get("status").getAsString());
+        int roomID = matchJson.get("gameRoomID").getAsInt();
         gameService.readyHandshake("alice_inv", roomID);
         gameService.readyHandshake("bob_inv",   roomID);
         alice.awaitState("staging",      15);
