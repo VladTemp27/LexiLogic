@@ -22,6 +22,7 @@
       <groupId>org.glassfish.corba</groupId>
       <artifactId>glassfish-corba-omgapi</artifactId>
       <version>4.2.4</version>
+      <scope>provided</scope>
     </dependency>
     <!-- JavaFX for client UI (removed from JDK 11+) -->
     <dependency>
@@ -41,12 +42,6 @@
           <artifactId>junit</artifactId>
           <version>4.13.1</version>
           <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>com.google.code.gson</groupId>
-      <artifactId>gson</artifactId>
-      <version>2.10.1</version>
-      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>com.google.code.gson</groupId>
@@ -89,6 +84,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
         <configuration>
           <source>8</source>
           <target>8</target>
@@ -102,7 +98,7 @@
           <systemPropertyVariables>
             <GAME_TIME>8</GAME_TIME>
             <QUEUE_TIME>5</QUEUE_TIME>
-            <words.path>../lexilogicserver/src/main/java/org/amalgam/lexilogicserver/model/microservices/wordbox/words.txt</words.path>
+            <words.path>${project.basedir}/../lexilogicserver/src/main/java/org/amalgam/lexilogicserver/model/microservices/wordbox/words.txt</words.path>
           </systemPropertyVariables>
         </configuration>
         <executions>
